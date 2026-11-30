@@ -2,7 +2,7 @@
 
 <!-- mcp-name: com.hasdata/youtube -->
 
-A hosted [YouTube MCP server](https://hasdata.com/mcp/youtube?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client four read-only YouTube tools. Search YouTube, read video and channel data, and pull transcripts, with no Google Cloud project and no YouTube Data API key.
+A hosted [YouTube MCP server](https://hasdata.com/mcp/youtube?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client five read-only YouTube tools. Search YouTube, read video and channel data, pull transcripts and page through comments, with no Google Cloud project and no YouTube Data API key.
 
 **1,000 free credits every month, no card required**, which is 100 YouTube calls.
 
@@ -13,7 +13,7 @@ https://mcp.hasdata.com/mcp?apis=youtube
 [![Glama score](https://glama.ai/mcp/servers/HasData/youtube-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HasData/youtube-mcp)
 [![tool contract](https://github.com/HasData/youtube-mcp/actions/workflows/contract.yml/badge.svg)](https://github.com/HasData/youtube-mcp/actions/workflows/contract.yml)
 [![MCP](https://img.shields.io/badge/MCP-remote%20%7C%20streamable%20HTTP-6366f1?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-4-10b981?style=flat-square)](#tools)
+[![Tools](https://img.shields.io/badge/tools-5-10b981?style=flat-square)](#tools)
 - [Prompts and resources](#prompts-and-resources)
 [![npm](https://img.shields.io/npm/v/@hasdata/youtube-mcp?style=flat-square&logo=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@hasdata/youtube-mcp)
 [![PyPI](https://img.shields.io/pypi/v/hasdata-youtube-mcp?style=flat-square&logo=pypi&logoColor=white&label=PyPI&color=3775a9)](https://pypi.org/project/hasdata-youtube-mcp/)
@@ -226,6 +226,10 @@ Prompts, not code. Paste one in and the agent picks the tool itself. Each is ann
 
 *One call, 10 credits.*
 
+> Read the first two pages of comments on dQw4w9WgXcQ and list the five most liked ones with their reply counts.
+
+*Two calls, 20 credits. The second page needs only the token from the first.*
+
 Search takes YouTube's own filter tokens, and an agent narrows by duration, upload date and content type without post-processing. Transcripts arrive with the list of available language tracks, which lets the agent pick one without guessing.
 
 Paging costs a call each time. A research prompt that searches, pages twice, then pulls three transcripts is six calls and 60 credits. The free tier goes further on narrow questions than on open-ended crawls.
@@ -234,12 +238,13 @@ Paging costs a call each time. A research prompt that searches, pages twice, the
 
 | Tool | What it returns |
 | --- | --- |
+| `hasdata_youtube_comments_getYoutubeComments` | Top-level comments of a video, twenty a page: text, author with `channelId`, relative publish time, like and reply counts as strings and as integers, and a `nextPageToken` that fetches the next page or a comment's replies on its own. 10 credits a call |
 | `hasdata_youtube_channel_getYoutubeChannel` | Channel identity (title, description, avatar, banner, country, join date), subscriber and total-view counts, social links, and the items on the requested tab (videos…. 10 credits a call |
 | `hasdata_youtube_search_getYoutubeSearchResults` | Searches YouTube for a query and returns the full results page split into `videoResults` (videoId, title, views, length, publish date, chapters, channel info, extensions…. 10 credits a call |
 | `hasdata_youtube_transcript_getYoutubeTranscript` | The timed transcript (subtitles) of a YouTube video by its 11-character `videoId`. 10 credits a call |
 | `hasdata_youtube_video_getYoutubeVideo` | Title, thumbnail, raw + normalized views and likes, `lengthSeconds`, publish date, category, keywords/tags, `isFamilySafe` / `isUnlisted` flags, the uploading channel…. 10 credits a call |
 
-Four tools, all read-only. Samples below are trimmed from real calls, and the numbers in them move as YouTube updates. Read them as shapes. Each tool name links to its endpoint reference, which carries the full field list.
+Five tools, all read-only. Samples below are trimmed from real calls, and the numbers in them move as YouTube updates. Read them as shapes. Each tool name links to its endpoint reference, which carries the full field list.
 
 The samples are the payload, not the whole response. A `tools/call` result carries one text block, and that text is itself JSON holding `url`, `status`, `text` and `json`, with the scraped data under `json`. From a raw JSON-RPC response the path is `result.content[0].text`, parsed, then `.json`. A chat client unwraps that for you and code talking to the endpoint directly does not.
 
@@ -373,6 +378,42 @@ The timed transcript of a video.
 }
 ```
 
+### Get YouTube comments
+
+[`hasdata_youtube_comments_getYoutubeComments`](https://docs.hasdata.com/apis/youtube/comments?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp)
+
+Top-level comments of a video, twenty a page, and the replies under any one of them.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `v` | string | first page | The 11-character video id. Leave it out on a continuation call, the token carries it |
+| `nextPageToken` | string | | `pagination.nextPageToken` from the previous page, or a comment's `replies.nextPageToken` to read its replies |
+| `gl` / `hl` / `deviceType` | string | | Two-letter country and language codes, and device |
+
+Each comment carries the text, the author with `channelId`, `verified` and `isCreator`, the relative `publishedTime`, and the counts twice over: `likes` and `replyCount` as YouTube prints them, `extractedLikes` and `extractedReplyCount` as integers, the same convention as the video call. `video.commentsCount` is the total under the video. A comment that has replies carries `replies.nextPageToken`, and that goes into the same `nextPageToken` parameter to fetch the thread.
+
+> The tool declares no required parameter, and that is deliberate rather than a gap in the schema. Page two is a token alone, so `v` cannot be required. Pass one or the other.
+
+```json
+{
+  "video": { "commentsCount": 2462902 },
+  "comments": [
+    {
+      "commentId": "UgwPwTibxdgqCHZxktd4AaABAg",
+      "text": "My algebra teacher said that this was a link to the test answers",
+      "publishedTime": "7 years ago",
+      "likes": "73K",
+      "extractedLikes": 73000,
+      "replyCount": "731",
+      "extractedReplyCount": 731,
+      "author": { "name": "@bdr8823", "channelId": "UCdi6tGxvFvTRGe-7dAn7m7w", "verified": false, "isCreator": false },
+      "replies": { "nextPageToken": "eyJjb250aW51YXRpb24iOi…" }
+    }
+  ],
+  "pagination": { "nextPageToken": "eyJjb250aW51YXRpb24iOi…" }
+}
+```
+
 ## Prompts and resources
 
 The server ships 2 prompts, ready-made workflows a client can offer instead of making the user compose a tool call.
@@ -403,7 +444,7 @@ Both lists are served without an API key, so a client can read them before a use
 
 Your client almost never sees an HTTP error code from a tool call. The MCP layer answers 200 and puts the failure inside the result, with `isError` set to `true` and the reason as text. The agent reads a message where you might expect a status line.
 
-**A wrong key surfaces as tool output, not as a failed connection.** `tools/list` accepts any non-empty key and returns all four tools, so the client completes its handshake and shows green. The first tool call then comes back with `isError: true` and the text `HasData API error: 401 Unauthorized`. Watch for that string, because nothing earlier in the flow reports the problem.
+**A wrong key surfaces as tool output, not as a failed connection.** `tools/list` accepts any non-empty key and returns all five tools, so the client completes its handshake and shows green. The first tool call then comes back with `isError: true` and the text `HasData API error: 401 Unauthorized`. Watch for that string, because nothing earlier in the flow reports the problem.
 
 **A missing key is the one real HTTP error.** Authorization runs before any tool, and the connection itself fails with 401. CORS headers are present, and a browser client reads the status and not an opaque network failure.
 
@@ -432,12 +473,12 @@ A request that comes back non-200 is not billed. A successful call that finds no
 The `apis` query parameter decides which tools your agent sees. Fewer tools means less context spent on tool definitions, and fewer chances for the model to reach for the wrong one.
 
 ```
-?apis=youtube                    the four tools in this repo
+?apis=youtube                    the five tools in this repo
 ?apis=youtube,google_serp        add Google search
 ?apis=youtube,tiktok,instagram   a social research bundle
 ```
 
-The parameter takes provider names like `youtube` and individual API names like `google_maps_search`. Misspelled names are ignored. If every name is wrong the request fails with 400, and the body lists both what it did not recognise and every valid value. Drop the parameter and the same endpoint exposes all 57 HasData tools.
+The parameter takes provider names like `youtube` and individual API names like `google_maps_search`. Misspelled names are ignored. If every name is wrong the request fails with 400, and the body lists both what it did not recognise and every valid value. Drop the parameter and the same endpoint exposes all 88 HasData tools.
 
 ## How it compares
 
@@ -455,9 +496,9 @@ Against the official **YouTube Data API v3**:
 
 The last two rows matter. If the daily quota covers your volume and you own the channel you are querying, the official API is the cheaper answer and you should take it.
 
-Most other YouTube MCP servers do transcripts only. This one also searches, reads videos with their engagement numbers, and walks channel tabs, so an agent runs a whole research pass without a second server.
+Most other YouTube MCP servers do transcripts only. This one also searches, reads videos with their engagement numbers, pages through comments, and walks channel tabs, so an agent runs a whole research pass without a second server.
 
-**What this server does not do.** No comments, no channel management, no uploads, no analytics, no private data. It reads what a signed-out visitor can see.
+**What this server does not do.** No channel management, no uploads, no analytics, no private data. It reads what a signed-out visitor can see.
 
 ## FAQ
 
@@ -467,7 +508,7 @@ Google does not publish one. YouTube has no first-party MCP server. Every option
 
 ### What is a YouTube MCP server?
 
-A server that exposes YouTube data as tools an AI client can call. The client sends a tool call over the Model Context Protocol, the server fetches the data and returns structured JSON, and the model works with the result and never sees a page of HTML. This one exposes four tools and runs remotely. The client connects to a URL and starts no local process.
+A server that exposes YouTube data as tools an AI client can call. The client sends a tool call over the Model Context Protocol, the server fetches the data and returns structured JSON, and the model works with the result and never sees a page of HTML. This one exposes five tools and runs remotely. The client connects to a URL and starts no local process.
 
 ### Do I need a YouTube API key or a Google Cloud project?
 
@@ -487,7 +528,7 @@ Nothing on your side. We track the changes and keep the response schema stable, 
 
 ### Can I use this together with other HasData APIs?
 
-Yes. The `apis` parameter takes a list, and `?apis=youtube,google_serp` gives your agent the four YouTube tools plus Google search. [Drop the parameter](#tool-selection) and you get everything.
+Yes. The `apis` parameter takes a list, and `?apis=youtube,google_serp` gives your agent the five YouTube tools plus Google search. [Drop the parameter](#tool-selection) and you get everything.
 
 ### Can I get a transcript for any video?
 
@@ -519,7 +560,7 @@ HasData accesses publicly available data only. A platform's terms may restrict a
 
 This repository is configuration and documentation for a remote server. There is no build step and nothing to containerize.
 
-The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=youtube` returns exactly four tools, that every tool still declares its required parameter, that no name changed, and that the key in use is actually accepted. That last check calls a tool for real and costs 10 credits, which is the price of a canary that can fail for the right reason.
+The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=youtube` returns exactly five tools, that the four tools with a required parameter still declare it and the comments tool still declares none, that no name changed, and that the key in use is actually accepted. That last check calls a tool for real and costs 10 credits, which is the price of a canary that can fail for the right reason.
 
 ```bash
 # macOS and Linux

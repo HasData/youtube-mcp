@@ -1,6 +1,6 @@
 // Tool contract test.
 //
-// The README promises four tools with specific names and required parameters. The upstream list
+// The README promises five tools with specific names and required parameters. The upstream list
 // can change without a single commit here, and the README would start lying silently. These
 // checks catch that before a user does.
 //
@@ -23,6 +23,9 @@ const EXPECTED = {
     hasdata_youtube_video_getYoutubeVideo: 'v',
     hasdata_youtube_channel_getYoutubeChannel: 'channelId',
     hasdata_youtube_transcript_getYoutubeTranscript: 'v',
+    // No required parameter, on purpose: page two is a nextPageToken alone, so v cannot be
+    // required. A required v appearing here would mean the server started rejecting page two.
+    hasdata_youtube_comments_getYoutubeComments: null,
 };
 
 // A streamable HTTP body arrives either as plain JSON or as server-sent events. One SSE event
@@ -96,7 +99,7 @@ function listTools() {
 
 const live = { skip: KEY ? false : 'HASDATA_API_KEY is not set, skipping the live checks' };
 
-test('apis=youtube exposes exactly four tools', live, async () => {
+test('apis=youtube exposes exactly five tools', live, async () => {
     const tools = await listTools();
     const names = tools.map((t) => t.name).sort().join(', ');
     assert.equal(
@@ -118,8 +121,12 @@ test('every tool still declares its required parameter', live, async () => {
     const tools = await listTools();
     for (const tool of tools) {
         const required = tool.inputSchema?.required ?? [];
+        assert.ok(tool.name in EXPECTED, `tool ${tool.name} is not covered by this test`);
         const want = EXPECTED[tool.name];
-        assert.ok(want, `tool ${tool.name} is not covered by this test`);
+        if (want === null) {
+            assert.deepEqual(required, [], `${tool.name} should require nothing, declares: ${required.join(', ')}`);
+            continue;
+        }
         assert.ok(
             required.includes(want),
             `${tool.name} should require ${want}, declares: ${required.join(', ') || 'nothing'}`
