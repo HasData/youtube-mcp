@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.hasdata/youtube",
   "title": "HasData YouTube",
-  "description": "Search YouTube and read video, channel, transcript and comment data as JSON. No Google Cloud project.",
-  "version": "1.0.9",
+  "description": "YouTube search, video, channel, transcript and comment data as JSON. No Google Cloud project.",
+  "version": "1.0.10",
   "websiteUrl": "https://hasdata.com/apis/youtube-scraper-api",
   "repository": {
     "url": "https://github.com/HasData/youtube-mcp",
@@ -27,7 +27,7 @@
     {
       "registryType": "npm",
       "identifier": "@hasdata/youtube-mcp",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "transport": {
         "type": "stdio"
       },
@@ -43,7 +43,7 @@
     {
       "registryType": "pypi",
       "identifier": "hasdata-youtube-mcp",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
