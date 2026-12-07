@@ -43,10 +43,10 @@ Each successful call spends credits, and a transcript is a second call, so read 
 
 ## Comments page by token
 
-Twenty top-level comments a call. `likes` and `replyCount` are the printed strings and `extractedLikes` and `extractedReplyCount` the integers, the video-call convention. `pagination.nextPageToken` is self-contained, so a continuation call sends it without `v`. A comment with replies carries `replies.nextPageToken`, and that goes into the same parameter to read the thread. `video.commentsCount` is the total under the video.
+Twenty top-level comments a call, ordered by `sortBy`, which takes `top` or `newest`. `likes` and `replyCount` are the printed strings and `extractedLikes` and `extractedReplyCount` the integers, the video-call convention. `pagination.nextPageToken` is self-contained, so a continuation call sends it without `v`. A comment with replies carries `replies.nextPageToken`, and that goes into the same parameter to read the thread. `video.commentsCount` is the total under the video.
 
 ## Prompts and resources
 
-The server also serves resources that spell out the accepted values of every parameter that takes a fixed list, each one at `hasdata://youtube/<parameter>`. Reading one spends no credits and makes no upstream request, which beats discovering the vocabulary from a rejected call. Listing them needs no API key either, so a client can read them before the user has connected an account.
+The server also serves resources that spell out the accepted values of every parameter that takes a fixed list, each one at `hasdata://youtube/<parameter>`, with the two `sortBy` lists at `hasdata://youtube_search/sortBy` and `hasdata://youtube_comments/sortBy`. Reading one spends no credits and makes no upstream request, which beats discovering the vocabulary from a rejected call. Listing them needs no API key either, so a client can read them before the user has connected an account.
 
 Ready-made prompts cover the usual workflows. Offer one of those before composing a tool call by hand.

@@ -388,6 +388,7 @@ Top-level comments of a video, twenty a page, and the replies under any one of t
 | :--- | :--- | :--- | :--- |
 | `v` | string | first page | The 11-character video id. Leave it out on a continuation call, the token carries it |
 | `nextPageToken` | string | | `pagination.nextPageToken` from the previous page, or a comment's `replies.nextPageToken` to read its replies |
+| `sortBy` | string | | `top` for YouTube's Top comments, or `newest` |
 | `gl` / `hl` / `deviceType` | string | | Two-letter country and language codes, and device |
 
 Each comment carries the text, the author with `channelId`, `verified` and `isCreator`, the relative `publishedTime`, and the counts twice over: `likes` and `replyCount` as YouTube prints them, `extractedLikes` and `extractedReplyCount` as integers, the same convention as the video call. `video.commentsCount` is the total under the video. A comment that has replies carries `replies.nextPageToken`, and that goes into the same `nextPageToken` parameter to fetch the thread.
@@ -423,7 +424,7 @@ The server ships 2 prompts, ready-made workflows a client can offer instead of m
 | `youtube_search` | Find YouTube videos and channels about a topic. |
 | `youtube_transcript` | Summarize what is said in a YouTube video. |
 
-Alongside them the server exposes 10 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://youtube/<parameter>`.
+Alongside them the server exposes 11 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://youtube/<parameter>`, except the two `sortBy` lists, which sit at `hasdata://youtube_search/sortBy` and `hasdata://youtube_comments/sortBy`.
 
 | Parameter | Values | What it selects |
 | --- | ---: | --- |
@@ -431,7 +432,8 @@ Alongside them the server exposes 10 resources, one per parameter whose accepted
 | `gl` | 245 | The two-letter country code for the country you want to limit the search to. |
 | `hl` | 159 | The two-letter language code for the language you want to use for the search. |
 | `deviceType` | 2 | Device type for the request. |
-| `sortBy` | 5 | Sort order applied to the results page. `relevance` (default) — best match for the query; `date` — newest first; `views` — most viewed first; `rating` — highest rated first; `popularity` — trending/most popular. |
+| `sortBy` (search) | 5 | Sort order applied to the results page. `relevance` (default) — best match for the query; `date` — newest first; `views` — most viewed first; `rating` — highest rated first; `popularity` — trending/most popular. |
+| `sortBy` (comments) | 2 | Comment order, `top` (YouTube's Top comments) or `newest`. |
 | `date` | 5 | Limit results to videos uploaded within this time window relative to now. |
 | `videoType` | 5 | Restrict results to a single YouTube content type — regular videos, Shorts, channels, playlists, or movies. |
 | `length` | 3 | Filter by video duration bucket: - `under4` — under 4 minutes - `between420` — 4 to 20 minutes - `plus20` — over 20 minutes |
@@ -478,7 +480,7 @@ The `apis` query parameter decides which tools your agent sees. Fewer tools mean
 ?apis=youtube,tiktok,instagram   a social research bundle
 ```
 
-The parameter takes provider names like `youtube` and individual API names like `google_maps_search`. Misspelled names are ignored. If every name is wrong the request fails with 400, and the body lists both what it did not recognise and every valid value. Drop the parameter and the same endpoint exposes all 88 HasData tools.
+The parameter takes provider names like `youtube` and individual API names like `google_maps_search`. Misspelled names are ignored. If every name is wrong the request fails with 400, and the body lists both what it did not recognise and every valid value. Drop the parameter and the same endpoint exposes every HasData tool.
 
 ## How it compares
 
@@ -550,7 +552,7 @@ HasData accesses publicly available data only. A platform's terms may restrict a
 | Server documentation | [MCP server docs](https://docs.hasdata.com/mcp-server?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
 | Every HasData tool in one server | [HasData/hasdata-mcp](https://github.com/HasData/hasdata-mcp) |
 | Client walkthroughs | [MCP clients and integrations](https://hasdata.com/integrations/mcp?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
-| Everything else we scrape | [YouTube Scraper API and 54 more](https://hasdata.com/apis/?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
+| Everything else we scrape | [All HasData scraping APIs](https://hasdata.com/apis/?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
 | Plans and credit costs | [Plans and credit costs](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
 | Keys and usage | [HasData dashboard](https://app.hasdata.com?utm_source=github&utm_medium=syndication&utm_campaign=youtube-mcp) |
 | Node launcher on npm | [@hasdata/youtube-mcp](https://www.npmjs.com/package/@hasdata/youtube-mcp) |
