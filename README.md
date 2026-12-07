@@ -80,7 +80,7 @@ For the config-file route, Claude Desktop loads only local (stdio) servers, so i
 }
 ```
 
-Python instead of Node? Swap the launcher for the PyPI package, which `uvx` runs without a manual install:
+For Python instead of Node, swap the launcher for the PyPI package, which `uvx` runs without a manual install:
 
 ```json
 {
