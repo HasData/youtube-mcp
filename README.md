@@ -172,14 +172,12 @@ For Python instead of Node, swap the launcher for the PyPI package, which `uvx` 
 <details>
 <summary><b>Codex CLI</b></summary>
 
-`~/.codex/config.toml`:
+`~/.codex/config.toml`. Codex reads the key from the `HASDATA_API_KEY` environment variable:
 
 ```toml
 [mcp_servers.youtube]
 url = "https://mcp.hasdata.com/mcp?apis=youtube"
-
-[mcp_servers.youtube.headers]
-"x-api-key" = "HASDATA_API_KEY"
+env_http_headers = { "x-api-key" = "HASDATA_API_KEY" }
 ```
 
 </details>
